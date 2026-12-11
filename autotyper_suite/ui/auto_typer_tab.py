@@ -316,6 +316,8 @@ class AutoTyperTab(ttk.Frame):
             )
 
     def _trigger_from_hotkey(self, record: AutoTyperRecord) -> None:
+        if self.hotkeys._suspended:
+            return
         self.after(0, lambda: self.status_var.set(f"Typing '{record.comment or record.shortcut_key}'... (Esc to abort)"))
         self.engine.run_auto_typer(
             record,

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import ctypes
+import sys
 import threading
 import tkinter as tk
 from tkinter import ttk
@@ -82,13 +84,22 @@ class ShortcutCaptureFrame(ttk.Frame):
             return "break"
 
         mods: list[str] = []
-        state = int(event.state)
-        if state & 0x0004:
-            mods.append("Ctrl")
-        if state & 0x0008 or state & 0x20000:
-            mods.append("Alt")
-        if state & 0x0001:
-            mods.append("Shift")
+        if sys.platform == "win32":
+            u32 = ctypes.windll.user32
+            if u32.GetKeyState(0x11) & 0x8000:
+                mods.append("Ctrl")
+            if u32.GetKeyState(0x12) & 0x8000:
+                mods.append("Alt")
+            if u32.GetKeyState(0x10) & 0x8000:
+                mods.append("Shift")
+        else:
+            state = int(event.state)
+            if state & 0x0004:
+                mods.append("Ctrl")
+            if state & 0x20000:
+                mods.append("Alt")
+            if state & 0x0001:
+                mods.append("Shift")
 
         key_name = _KEYSYM_ALIASES.get(keysym)
         if key_name is None:
