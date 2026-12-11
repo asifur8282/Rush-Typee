@@ -31,8 +31,8 @@ class AutoTyperDialog(tk.Toplevel):
         self._existing_id = record.id if record else None
         self._scale = scale
 
-        self.geometry(f"{scale_px(620, scale)}x{scale_px(610, scale)}")
-        self.minsize(scale_px(520, scale), scale_px(520, scale))
+        self.geometry(f"{scale_px(650, scale)}x{scale_px(610, scale)}")
+        self.minsize(scale_px(540, scale), scale_px(520, scale))
 
         pad = scale_px(12, scale)
         root = ttk.Frame(self, padding=pad)
@@ -136,7 +136,7 @@ class AutoTyperDialog(tk.Toplevel):
         )
         ttk.Checkbutton(
             root,
-            text="Use Shift+Enter for New Lines (keep multi-line text in one chat message)",
+            text="Use Shift+Enter for New Lines (for chat apps)",
             variable=self.shift_nl_var,
         ).grid(row=8, column=1, sticky="w", pady=(0, 8), padx=(8, 0))
 
@@ -325,8 +325,12 @@ class AutoTyperTab(ttk.Frame):
         )
 
     def add_new(self) -> None:
-        dlg = AutoTyperDialog(self, scale=self.scale)
-        self.wait_window(dlg)
+        self.hotkeys.set_suspended(True)
+        try:
+            dlg = AutoTyperDialog(self, scale=self.scale)
+            self.wait_window(dlg)
+        finally:
+            self.hotkeys.set_suspended(False)
         if dlg.result is None:
             return
         self.records.append(dlg.result)
@@ -339,8 +343,12 @@ class AutoTyperTab(ttk.Frame):
         if idx is None:
             messagebox.showinfo("Select Record", "Please select a record to edit.", parent=self)
             return
-        dlg = AutoTyperDialog(self, record=self.records[idx], scale=self.scale)
-        self.wait_window(dlg)
+        self.hotkeys.set_suspended(True)
+        try:
+            dlg = AutoTyperDialog(self, record=self.records[idx], scale=self.scale)
+            self.wait_window(dlg)
+        finally:
+            self.hotkeys.set_suspended(False)
         if dlg.result is None:
             return
         self.records[idx] = dlg.result

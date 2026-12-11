@@ -480,6 +480,8 @@ class HotkeyManager:
         self._cmd_queue: queue.Queue[tuple[str, tuple, threading.Event, list]] = queue.Queue()
         self._callbacks: dict[int, Callable[[], None]] = {}
         self._name_to_id: dict[str, int] = {}
+        self._saved_bindings: dict[str, tuple[int, int, Callable[[], None]]] = {}
+        self._suspended = False
         self._next_id = 1
         self._running = False
         self._thread: threading.Thread | None = None
@@ -531,6 +533,18 @@ class HotkeyManager:
             user32.PostThreadMessageW(self._thread_id, WM_COMMAND_WAKE, 0, 0)
         done.wait(timeout=2.0)
 
+    def set_suspended(self, suspended: bool) -> None:
+        """Temporarily unregister all Win32 hotkeys (e.g. while editing records) and restore later."""
+        if not IS_WINDOWS or not self._running:
+            self._suspended = suspended
+            return
+        done = threading.Event()
+        result: list = []
+        self._cmd_queue.put(("set_suspended", (suspended,), done, result))
+        if self._thread_id:
+            user32.PostThreadMessageW(self._thread_id, WM_COMMAND_WAKE, 0, 0)
+        done.wait(timeout=2.0)
+
     def unregister_all(self) -> None:
         if not IS_WINDOWS or not self._running:
             return
@@ -551,6 +565,10 @@ class HotkeyManager:
                 if cmd == "register":
                     key_label, mods, vk, cb = args
                     norm = key_label.upper()
+                    self._saved_bindings[norm] = (mods, vk, cb)
+                    if self._suspended:
+                        result.append((True, ""))
+                        continue
                     if norm in self._name_to_id:
                         old_id = self._name_to_id.pop(norm)
                         user32.UnregisterHotKey(None, old_id)
@@ -564,6 +582,7 @@ class HotkeyManager:
                         result.append((True, ""))
                     else:
                         err = ctypes.get_last_error()
+                        self._saved_bindings.pop(norm, None)
                         result.append(
                             (
                                 False,
@@ -572,12 +591,31 @@ class HotkeyManager:
                         )
                 elif cmd == "unregister":
                     norm = args[0].upper()
+                    self._saved_bindings.pop(norm, None)
                     old_id = self._name_to_id.pop(norm, None)
                     if old_id is not None:
                         user32.UnregisterHotKey(None, old_id)
                         self._callbacks.pop(old_id, None)
                     result.append((True, ""))
+                elif cmd == "set_suspended":
+                    want_suspended = bool(args[0])
+                    if want_suspended and not self._suspended:
+                        self._suspended = True
+                        for hk_id in list(self._callbacks):
+                            user32.UnregisterHotKey(None, hk_id)
+                        self._callbacks.clear()
+                        self._name_to_id.clear()
+                    elif not want_suspended and self._suspended:
+                        self._suspended = False
+                        for norm, (mods, vk, cb) in list(self._saved_bindings.items()):
+                            hk_id = self._next_id
+                            self._next_id += 1
+                            if user32.RegisterHotKey(None, hk_id, mods | MOD_NOREPEAT, vk):
+                                self._name_to_id[norm] = hk_id
+                                self._callbacks[hk_id] = cb
+                    result.append((True, ""))
                 elif cmd == "unregister_all":
+                    self._saved_bindings.clear()
                     for hk_id in list(self._callbacks):
                         user32.UnregisterHotKey(None, hk_id)
                     self._callbacks.clear()

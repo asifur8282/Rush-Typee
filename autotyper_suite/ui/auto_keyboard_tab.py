@@ -122,6 +122,8 @@ class AutoKeyboardTab(ttk.Frame):
             hk_frame, initial_value=self.config_data.hotkey, show_clear=False, width=22
         )
         self.hotkey_capture.grid(row=0, column=0, sticky="ew")
+        self.hotkey_capture.entry.bind("<FocusIn>", lambda _e: self.hotkeys.set_suspended(True))
+        self.hotkey_capture.entry.bind("<FocusOut>", lambda _e: self.hotkeys.set_suspended(False))
         ttk.Button(hk_frame, text="Save Shortcut Key", command=self.save_hotkey).grid(
             row=0, column=1, padx=(8, 0)
         )

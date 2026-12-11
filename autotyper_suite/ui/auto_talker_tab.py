@@ -190,6 +190,8 @@ class AutoTalkerTab(ttk.Frame):
             hk_row, initial_value=self.config_data.hotkey, show_clear=False, width=18
         )
         self.hotkey_capture.pack(side="left", fill="x", expand=True)
+        self.hotkey_capture.entry.bind("<FocusIn>", lambda _e: self.hotkeys.set_suspended(True))
+        self.hotkey_capture.entry.bind("<FocusOut>", lambda _e: self.hotkeys.set_suspended(False))
         ttk.Button(hk_row, text="Assign", command=self.assign_hotkey).pack(side="left", padx=(6, 0))
         ttk.Button(hk_row, text="Clear", command=self.clear_hotkey).pack(side="left", padx=(6, 0))
 
@@ -287,8 +289,12 @@ class AutoTalkerTab(ttk.Frame):
         self.storage.save_talker_config(self.config_data)
 
     def add_new(self) -> None:
-        dlg = AutoTalkerMessageDialog(self, scale=self.scale)
-        self.wait_window(dlg)
+        self.hotkeys.set_suspended(True)
+        try:
+            dlg = AutoTalkerMessageDialog(self, scale=self.scale)
+            self.wait_window(dlg)
+        finally:
+            self.hotkeys.set_suspended(False)
         if dlg.result is None:
             return
         self.config_data.messages.append(dlg.result)
@@ -300,8 +306,12 @@ class AutoTalkerTab(ttk.Frame):
         if idx is None:
             messagebox.showinfo("Select Message", "Please select a message to edit.", parent=self)
             return
-        dlg = AutoTalkerMessageDialog(self, msg=self.config_data.messages[idx], scale=self.scale)
-        self.wait_window(dlg)
+        self.hotkeys.set_suspended(True)
+        try:
+            dlg = AutoTalkerMessageDialog(self, msg=self.config_data.messages[idx], scale=self.scale)
+            self.wait_window(dlg)
+        finally:
+            self.hotkeys.set_suspended(False)
         if dlg.result is None:
             return
         self.config_data.messages[idx] = dlg.result
