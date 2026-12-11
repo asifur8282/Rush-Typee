@@ -1,0 +1,1 @@
+Rush Typee is an auto typer tool for windows
