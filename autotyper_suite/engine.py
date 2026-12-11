@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import random
 import threading
+import time
 from typing import Callable
 
 from .macro_parser import KeyAction, MacroAction, TextAction, parse_macro
@@ -59,6 +60,7 @@ class AutomationEngine:
                 return False
             self._stop_event.clear()
             self._active_kind = kind
+            win32_input.set_high_res_timer(True)
             self._esc_monitor.start()
             self._active_thread = threading.Thread(target=target, daemon=True, name=f"Worker-{kind}")
             self._active_thread.start()
@@ -69,7 +71,22 @@ class AutomationEngine:
             self.backend.release_all_modifiers()
         finally:
             self._esc_monitor.stop()
+            win32_input.set_high_res_timer(False)
             self._active_kind = None
+
+    def _wait_precise(self, delay_sec: float) -> bool:
+        """Sleep for `delay_sec` with ~1ms accuracy on Windows; returns True if stopped early."""
+        if delay_sec <= 0:
+            return self._stop_event.is_set()
+        deadline = time.perf_counter() + delay_sec
+        if delay_sec > 0.002:
+            if self._stop_event.wait(delay_sec - 0.002):
+                return True
+        while time.perf_counter() < deadline:
+            if self._stop_event.is_set():
+                return True
+            time.sleep(0)
+        return self._stop_event.is_set()
 
     def _execute_actions(self, actions: list[MacroAction], delay_ms: int) -> None:
         delay_sec = max(0, delay_ms) / 1000.0
@@ -81,7 +98,7 @@ class AutomationEngine:
             elif isinstance(action, TextAction):
                 self.backend.send_key_chord(action.modifiers, char=action.char)
             if delay_sec > 0 and idx + 1 < len(actions):
-                if self._stop_event.wait(delay_sec):
+                if self._wait_precise(delay_sec):
                     break
 
     # ---- Module 1: Auto Typer ----
@@ -116,7 +133,7 @@ class AutomationEngine:
                     loop_idx += 1
                     self._execute_actions(actions, record.delay_ms)
                     if record.delay_ms > 0 and (loops == 0 or loop_idx < loops):
-                        if self._stop_event.wait(record.delay_ms / 1000.0):
+                        if self._wait_precise(record.delay_ms / 1000.0):
                             break
                 if self._stop_event.is_set():
                     status = "Stopped"
@@ -239,7 +256,7 @@ class AutomationEngine:
                             delay_ms = max(1, base_ms + jitter)
 
                         if delay_ms > 0:
-                            if self._stop_event.wait(delay_ms / 1000.0):
+                            if self._wait_precise(delay_ms / 1000.0):
                                 break
             finally:
                 self._finish_worker()

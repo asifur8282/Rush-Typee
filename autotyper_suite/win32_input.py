@@ -187,6 +187,7 @@ if IS_WINDOWS:
 
     user32 = ctypes.WinDLL("user32", use_last_error=True)
     kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    winmm = ctypes.WinDLL("winmm", use_last_error=True)
 
     user32.SendInput.argtypes = (wintypes.UINT, ctypes.POINTER(INPUT), ctypes.c_int)
     user32.SendInput.restype = wintypes.UINT
@@ -224,6 +225,19 @@ if IS_WINDOWS:
         wintypes.LPARAM,
     )
     user32.CallNextHookEx.restype = ctypes.c_ssize_t
+
+
+def set_high_res_timer(enabled: bool) -> None:
+    """Request 1ms Windows timer resolution while automation is running."""
+    if not IS_WINDOWS:
+        return
+    try:
+        if enabled:
+            winmm.timeBeginPeriod(1)
+        else:
+            winmm.timeEndPeriod(1)
+    except Exception:
+        pass
 
 
 def _send_inputs(inputs: list[INPUT]) -> None:
@@ -686,7 +700,7 @@ class EscAbortMonitor:
         def low_level_handler(nCode: int, wParam: int, lParam: int) -> int:
             if nCode == HC_ACTION and wParam in (WM_KEYDOWN, WM_SYSKEYDOWN):
                 kb = ctypes.cast(lParam, ctypes.POINTER(KBDLLHOOKSTRUCT)).contents
-                if kb.vkCode == VK_ESCAPE:
+                if not (kb.flags & 0x10) and kb.vkCode == VK_ESCAPE:
                     try:
                         self._on_abort()
                     except Exception:
