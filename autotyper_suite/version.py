@@ -7,7 +7,7 @@ import sys
 
 
 APP_NAME = "Rush Typee"
-APP_VERSION = "1.0.7"
+APP_VERSION = "1.0.8"
 GITHUB_REPO = "asifur8282/Rush-Typee"
 
 

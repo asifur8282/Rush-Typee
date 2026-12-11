@@ -114,6 +114,10 @@ class AutomationEngine:
         def worker() -> None:
             status = "Completed"
             try:
+                win32_input.wait_for_modifiers_release(self._stop_event, timeout=0.5)
+                if self._stop_event.is_set():
+                    status = "Stopped"
+                    return
                 raw_text = (
                     self.backend.get_clipboard_text()
                     if record.use_clipboard
@@ -126,14 +130,15 @@ class AutomationEngine:
                     newline_as_shift_enter=record.newline_as_shift_enter,
                 )
                 loops = record.repeat_count
+                between_ms = max(record.delay_ms, record.repeat_delay_ms)
                 loop_idx = 0
                 while not self._stop_event.is_set():
                     if loops > 0 and loop_idx >= loops:
                         break
                     loop_idx += 1
                     self._execute_actions(actions, record.delay_ms)
-                    if record.delay_ms > 0 and (loops == 0 or loop_idx < loops):
-                        if self._wait_precise(record.delay_ms / 1000.0):
+                    if between_ms > 0 and (loops == 0 or loop_idx < loops):
+                        if self._wait_precise(between_ms / 1000.0):
                             break
                 if self._stop_event.is_set():
                     status = "Stopped"

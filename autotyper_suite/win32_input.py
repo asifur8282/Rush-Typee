@@ -355,6 +355,23 @@ def release_all_modifiers() -> None:
     _send_inputs(inputs)
 
 
+def wait_for_modifiers_release(
+    stop_event: threading.Event | None = None,
+    timeout: float = 0.5,
+) -> None:
+    """Wait briefly until physically held hotkey modifiers (Ctrl/Alt/Shift/Win) are released."""
+    if not IS_WINDOWS:
+        return
+    deadline = time.perf_counter() + timeout
+    mod_vks = (VK_SHIFT, VK_CONTROL, VK_MENU, VK_LWIN, VK_RWIN)
+    while time.perf_counter() < deadline:
+        if stop_event is not None and stop_event.is_set():
+            return
+        if not any(user32.GetAsyncKeyState(vk) & 0x8000 for vk in mod_vks):
+            return
+        time.sleep(0.01)
+
+
 def get_clipboard_text() -> str:
     """Read plain Unicode text from the Windows clipboard."""
     if not IS_WINDOWS:

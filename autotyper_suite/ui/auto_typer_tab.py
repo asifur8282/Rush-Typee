@@ -92,17 +92,22 @@ class AutoTyperDialog(tk.Toplevel):
             side="left", padx=(8, 0)
         )
 
-        # Row 5: Repeat Count
+        # Row 5: Repeat Count & Delay Between Repeats
         ttk.Label(root, text="Repeat Count:").grid(row=5, column=0, sticky="w", pady=(0, 6))
         repeat_frame = ttk.Frame(root)
         repeat_frame.grid(row=5, column=1, sticky="w", pady=(0, 6), padx=(8, 0))
         self.repeat_var = tk.StringVar(value=str(record.repeat_count if record else 1))
-        ttk.Spinbox(repeat_frame, from_=0, to=1000000, textvariable=self.repeat_var, width=10).pack(
+        ttk.Spinbox(repeat_frame, from_=0, to=1000000, textvariable=self.repeat_var, width=8).pack(
             side="left"
         )
-        ttk.Label(repeat_frame, text="Times (1 = once, 0 = Infinite until Esc/Hotkey)").pack(
-            side="left", padx=(8, 0)
+        ttk.Label(repeat_frame, text="(1 = once, 0 = Infinite)").pack(side="left", padx=(6, 12))
+        ttk.Label(repeat_frame, text="Gap (ms):").pack(side="left")
+        self.repeat_delay_var = tk.StringVar(
+            value=str(record.repeat_delay_ms if record else 50)
         )
+        ttk.Spinbox(
+            repeat_frame, from_=0, to=60000, textvariable=self.repeat_delay_var, width=7
+        ).pack(side="left", padx=(4, 0))
 
         # Row 6: Casing radio group
         ttk.Label(root, text="Caps Lock On :").grid(row=6, column=0, sticky="nw", pady=(4, 6))
@@ -172,6 +177,18 @@ class AutoTyperDialog(tk.Toplevel):
             )
             return
 
+        try:
+            repeat_delay_ms = int(self.repeat_delay_var.get().strip())
+            if repeat_delay_ms < 0:
+                raise ValueError
+        except ValueError:
+            messagebox.showerror(
+                "Invalid Repeat Gap",
+                "Gap (ms) between repeats must be a non-negative integer.",
+                parent=self,
+            )
+            return
+
         text_val = self.text_widget.get("1.0", "end-1c")
         kwargs = {
             "shortcut_key": self.shortcut_capture.get(),
@@ -182,6 +199,7 @@ class AutoTyperDialog(tk.Toplevel):
             "case_mode": self.case_var.get(),
             "no_special_keys": self.no_special_var.get(),
             "repeat_count": repeat_count,
+            "repeat_delay_ms": repeat_delay_ms,
             "newline_as_shift_enter": self.shift_nl_var.get(),
         }
         if self._existing_id:

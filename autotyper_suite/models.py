@@ -31,6 +31,7 @@ class AutoTyperRecord:
     case_mode: str = "as_is"
     no_special_keys: bool = False
     repeat_count: int = 1
+    repeat_delay_ms: int = 50
     newline_as_shift_enter: bool = False
 
     def info_summary(self) -> str:
@@ -70,6 +71,7 @@ class AutoTyperRecord:
             case_mode=case_mode,
             no_special_keys=bool(data.get("no_special_keys", False)),
             repeat_count=max(0, int(data.get("repeat_count", 1))),
+            repeat_delay_ms=max(0, int(data.get("repeat_delay_ms", 50))),
             newline_as_shift_enter=bool(data.get("newline_as_shift_enter", False)),
         )
 

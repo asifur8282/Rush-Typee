@@ -144,7 +144,9 @@ class TestAutomationEngine(unittest.TestCase):
             get_clipboard_text=lambda: "clip!",
         )
         engine = AutomationEngine(backend=backend)
-        rec = AutoTyperRecord(use_clipboard=True, delay_ms=0, case_mode="upper", repeat_count=3)
+        rec = AutoTyperRecord(
+            use_clipboard=True, delay_ms=0, case_mode="upper", repeat_count=3, repeat_delay_ms=0
+        )
         self.assertTrue(engine.run_auto_typer(rec))
         self.assertTrue(engine.wait_until_idle(timeout=2.0))
         self.assertTrue(released.is_set())
