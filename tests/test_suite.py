@@ -204,6 +204,26 @@ class TestUISmoke(unittest.TestCase):
             self.assertEqual(len(app.notebook.tabs()), 3)
             app.exit_app()
 
+    def test_pause_and_resume_shortcut(self) -> None:
+        enable_dpi_awareness()
+        with tempfile.TemporaryDirectory() as tmp:
+            storage = SuiteStorage(Path(tmp))
+            rec = AutoTyperRecord(shortcut_key="Ctrl+Alt+F11", comment="Test", text="hi")
+            storage.save_typer_records([rec])
+            root = tk.Tk()
+            root.withdraw()
+            with patch("autotyper_suite.win32_input.HotkeyManager.register", return_value=(True, "")):
+                app = AutoTyperSuiteApp(root, storage=storage, auto_check_updates=False)
+                tab = app.typer_tab
+                self.assertIn("Ctrl+Alt+F11", tab._registered_keys)
+                tab.pause_record(rec.id, 60)
+                self.assertNotIn("Ctrl+Alt+F11", tab._registered_keys)
+                vals = tab.tree.item(rec.id, "values")
+                self.assertIn("[PAUSED", vals[4])
+                tab.resume_record(rec.id)
+                self.assertIn("Ctrl+Alt+F11", tab._registered_keys)
+                app.exit_app()
+
 
 class TestUpdaterAndAssets(unittest.TestCase):
     def test_version_comparison_and_assets(self) -> None:

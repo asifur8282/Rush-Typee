@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 import tkinter as tk
 from tkinter import messagebox, ttk
 from typing import Callable
@@ -189,6 +190,71 @@ class AutoTyperDialog(tk.Toplevel):
         self.destroy()
 
 
+class PauseShortcutDialog(tk.Toplevel):
+    """Modal dialog to choose how long to pause a shortcut."""
+
+    def __init__(self, parent: tk.Misc, shortcut_label: str, scale: float = 1.0) -> None:
+        super().__init__(parent)
+        self.title("Pause Shortcut")
+        self.transient(parent)
+        self.grab_set()
+        self.result_seconds: int | None = None
+
+        self.geometry(f"{scale_px(380, scale)}x{scale_px(210, scale)}")
+        self.minsize(scale_px(340, scale), scale_px(190, scale))
+
+        frame = ttk.Frame(self, padding=scale_px(12, scale))
+        frame.pack(fill="both", expand=True)
+
+        ttk.Label(
+            frame,
+            text=f"Pause '{shortcut_label}' for:",
+            font=("Segoe UI", 9, "bold"),
+        ).pack(anchor="w", pady=(0, 8))
+
+        presets = ttk.Frame(frame)
+        presets.pack(fill="x", pady=(0, 10))
+        for label, secs in [("30 sec", 30), ("1 min", 60), ("5 min", 300), ("15 min", 900), ("30 min", 1800)]:
+            ttk.Button(
+                presets,
+                text=label,
+                command=lambda s=secs: self._finish(s),
+                width=7,
+            ).pack(side="left", padx=(0, 4))
+
+        custom = ttk.Frame(frame)
+        custom.pack(fill="x", pady=(0, 12))
+        ttk.Label(custom, text="Custom:").pack(side="left", padx=(0, 8))
+        self.min_var = tk.StringVar(value="5")
+        ttk.Spinbox(custom, from_=0, to=1440, textvariable=self.min_var, width=6).pack(side="left")
+        ttk.Label(custom, text="min").pack(side="left", padx=(4, 10))
+        self.sec_var = tk.StringVar(value="0")
+        ttk.Spinbox(custom, from_=0, to=59, textvariable=self.sec_var, width=6).pack(side="left")
+        ttk.Label(custom, text="sec").pack(side="left", padx=(4, 0))
+
+        btns = ttk.Frame(frame)
+        btns.pack(fill="x")
+        ttk.Button(btns, text="Cancel", command=self.destroy, width=9).pack(side="right")
+        ttk.Button(btns, text="Pause", command=self._on_custom_ok, width=9).pack(side="right", padx=(0, 6))
+
+    def _finish(self, seconds: int) -> None:
+        self.result_seconds = seconds
+        self.destroy()
+
+    def _on_custom_ok(self) -> None:
+        try:
+            mins = max(0, int(self.min_var.get().strip()))
+            secs = max(0, int(self.sec_var.get().strip()))
+        except ValueError:
+            messagebox.showerror("Invalid Duration", "Minutes and seconds must be numbers.", parent=self)
+            return
+        total = mins * 60 + secs
+        if total <= 0:
+            messagebox.showerror("Invalid Duration", "Please enter a duration greater than 0 seconds.", parent=self)
+            return
+        self._finish(total)
+
+
 class AutoTyperTab(ttk.Frame):
     """Module 1: Auto Typer (Macro & Snippet Injector)."""
 
@@ -209,6 +275,8 @@ class AutoTyperTab(ttk.Frame):
         self.scale = scale
         self.records: list[AutoTyperRecord] = self.storage.load_typer_records()
         self._registered_keys: list[str] = []
+        self._paused_until: dict[str, float] = {}
+        self._pause_timer_job: str | None = None
 
         self.columnconfigure(0, weight=1)
         self.rowconfigure(0, weight=1)
@@ -238,6 +306,7 @@ class AutoTyperTab(ttk.Frame):
         self.tree.grid(row=0, column=0, sticky="nsew")
         vsb.grid(row=0, column=1, sticky="ns")
         self.tree.bind("<Double-1>", lambda _e: self.edit_selected())
+        self.tree.bind("<<TreeviewSelect>>", lambda _e: self._update_pause_button_label())
 
         # Controls bar
         btn_bar = ttk.Frame(self)
@@ -252,6 +321,10 @@ class AutoTyperTab(ttk.Frame):
         ttk.Button(btn_bar, text="Test Selected", command=self.test_selected).pack(
             side="left", padx=(0, 6)
         )
+        self.pause_btn = ttk.Button(
+            btn_bar, text="Pause Shortcut...", command=self.toggle_pause_selected
+        )
+        self.pause_btn.pack(side="left", padx=(0, 6))
         ttk.Button(btn_bar, text="Hide to System Tray", command=self.on_hide_tray).pack(
             side="right"
         )
@@ -264,9 +337,22 @@ class AutoTyperTab(ttk.Frame):
         self._refresh_tree()
         self.sync_hotkeys(warn_on_conflict=False)
 
+    def _format_remaining(self, rec_id: str) -> str | None:
+        deadline = self._paused_until.get(rec_id)
+        if deadline is None:
+            return None
+        rem = int(round(deadline - time.monotonic()))
+        if rem <= 0:
+            return None
+        mins, secs = divmod(rem, 60)
+        return f"{mins:02d}:{secs:02d}"
+
     def _refresh_tree(self) -> None:
+        selected = self.tree.selection()
         self.tree.delete(*self.tree.get_children())
         for idx, rec in enumerate(self.records, start=1):
+            rem = self._format_remaining(rec.id)
+            info = f"[PAUSED {rem}] {rec.info_summary()}" if rem else rec.info_summary()
             self.tree.insert(
                 "",
                 "end",
@@ -276,9 +362,19 @@ class AutoTyperTab(ttk.Frame):
                     rec.shortcut_key or "(None)",
                     rec.comment,
                     rec.preview_text(),
-                    rec.info_summary(),
+                    info,
                 ),
             )
+        if selected and self.tree.exists(selected[0]):
+            self.tree.selection_set(selected[0])
+        self._update_pause_button_label()
+
+    def _update_pause_button_label(self) -> None:
+        idx = self._selected_index()
+        if idx is not None and self.records[idx].id in self._paused_until:
+            self.pause_btn.configure(text="Resume Shortcut")
+        else:
+            self.pause_btn.configure(text="Pause Shortcut...")
 
     def _selected_index(self) -> int | None:
         sel = self.tree.selection()
@@ -296,8 +392,12 @@ class AutoTyperTab(ttk.Frame):
         self._registered_keys.clear()
 
         conflicts: list[str] = []
+        now = time.monotonic()
         for rec in self.records:
             if not rec.shortcut_key:
+                continue
+            deadline = self._paused_until.get(rec.id)
+            if deadline is not None and now < deadline:
                 continue
             ok, err = self.hotkeys.register(
                 rec.shortcut_key,
@@ -317,6 +417,9 @@ class AutoTyperTab(ttk.Frame):
 
     def _trigger_from_hotkey(self, record: AutoTyperRecord) -> None:
         if self.hotkeys._suspended:
+            return
+        deadline = self._paused_until.get(record.id)
+        if deadline is not None and time.monotonic() < deadline:
             return
         self.after(0, lambda: self.status_var.set(f"Typing '{record.comment or record.shortcut_key}'... (Esc to abort)"))
         self.engine.run_auto_typer(
@@ -376,3 +479,53 @@ class AutoTyperTab(ttk.Frame):
         rec = self.records[idx]
         self.status_var.set("Running selected macro in 1.5s... Focus target window!")
         self.after(1500, lambda: self._trigger_from_hotkey(rec))
+
+    def pause_record(self, rec_id: str, duration_seconds: int) -> None:
+        """Pause a record's shortcut for `duration_seconds` and schedule automatic resume."""
+        self._paused_until[rec_id] = time.monotonic() + max(1, duration_seconds)
+        self.sync_hotkeys(warn_on_conflict=False)
+        self._refresh_tree()
+        if self._pause_timer_job is None:
+            self._pause_timer_job = self.after(1000, self._tick_pause_timers)
+
+    def resume_record(self, rec_id: str) -> None:
+        """Resume a paused record immediately."""
+        if rec_id in self._paused_until:
+            self._paused_until.pop(rec_id, None)
+            self.sync_hotkeys(warn_on_conflict=False)
+            self._refresh_tree()
+
+    def _tick_pause_timers(self) -> None:
+        self._pause_timer_job = None
+        now = time.monotonic()
+        expired = [rid for rid, dl in self._paused_until.items() if now >= dl]
+        if expired:
+            for rid in expired:
+                self._paused_until.pop(rid, None)
+            self.sync_hotkeys(warn_on_conflict=False)
+            self.status_var.set("Paused shortcut resumed automatically.")
+        if self._paused_until:
+            self._refresh_tree()
+            self._pause_timer_job = self.after(1000, self._tick_pause_timers)
+        elif expired:
+            self._refresh_tree()
+
+    def toggle_pause_selected(self) -> None:
+        idx = self._selected_index()
+        if idx is None:
+            messagebox.showinfo("Select Record", "Please select a record to pause.", parent=self)
+            return
+        rec = self.records[idx]
+        if not rec.shortcut_key:
+            messagebox.showinfo("No Shortcut", "This record has no shortcut key assigned.", parent=self)
+            return
+        if rec.id in self._paused_until:
+            self.resume_record(rec.id)
+            self.status_var.set(f"Resumed shortcut '{rec.shortcut_key}'.")
+            return
+        dlg = PauseShortcutDialog(self, rec.shortcut_key, scale=self.scale)
+        self.wait_window(dlg)
+        if dlg.result_seconds is None:
+            return
+        self.pause_record(rec.id, dlg.result_seconds)
+        self.status_var.set(f"Paused '{rec.shortcut_key}' for {dlg.result_seconds}s.")
