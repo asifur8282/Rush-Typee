@@ -1,4 +1,23 @@
-# Rush Typee
+<div align="center">
+
+<h1>
+  <img src="assets/logo.png" width="38" align="absmiddle" alt="Rush Typee Logo" />
+  Rush Typee
+</h1>
+
+**High-DPI Desktop Keyboard Automation Suite for Windows**
+
+![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011%20(x64)-0078D4?style=flat-square&logo=windows)
+![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white)
+![Engine](https://img.shields.io/badge/Engine-Win32%20SendInput-16A34A?style=flat-square)
+![DPI](https://img.shields.io/badge/DPI-Per--Monitor%20V2-2563EB?style=flat-square)
+[![Release](https://img.shields.io/github/v/release/asifur8282/Rush-Typee?style=flat-square&label=Latest%20Release&color=22C55E)](https://github.com/asifur8282/Rush-Typee/releases/latest)
+
+*A crisp, Per-Monitor DPI-aware Windows automation suite featuring Auto Typer macros, an Auto Talker message queue, and an Auto Keyboard repeater/holder with built-in GitHub auto-updates.*
+
+</div>
+
+---
 
 **Rush Typee** is a lightweight, high-DPI-aware Windows desktop keyboard automation suite built with Python, Tkinter, and native Win32 APIs (`SendInput`, `RegisterHotKey`, `WH_KEYBOARD_LL`, and `PostMessageW`).
 
