@@ -18,6 +18,7 @@ build/
 dist/
 *.spec
 *.exe
+!releases/**/*.exe
 
 # IDE & OS files
 .vscode/
