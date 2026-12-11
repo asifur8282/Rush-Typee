@@ -207,6 +207,8 @@ def _parse_segment(
     start: int,
     end: int,
     inherited_mods: tuple[int, ...],
+    *,
+    newline_as_shift_enter: bool = False,
 ) -> list[MacroAction]:
     actions: list[MacroAction] = []
     i = start
@@ -227,7 +229,15 @@ def _parse_segment(
         if ch == "(" and pending_mods:
             close_idx = _find_matching_paren(text, i)
             if close_idx != -1 and close_idx < end:
-                actions.extend(_parse_segment(text, i + 1, close_idx, active_mods))
+                actions.extend(
+                    _parse_segment(
+                        text,
+                        i + 1,
+                        close_idx,
+                        active_mods,
+                        newline_as_shift_enter=newline_as_shift_enter,
+                    )
+                )
                 pending_mods.clear()
                 i = close_idx + 1
                 continue
@@ -252,12 +262,14 @@ def _parse_segment(
         if ch == "\r":
             if i + 1 < end and text[i + 1] == "\n":
                 i += 1
-            actions.append(KeyAction(SPECIAL_KEY_VKS["ENTER"], active_mods))
+            nl_mods = tuple(dict.fromkeys([*active_mods, VK_SHIFT])) if newline_as_shift_enter else active_mods
+            actions.append(KeyAction(SPECIAL_KEY_VKS["ENTER"], nl_mods))
             i += 1
             continue
 
         if ch == "\n":
-            actions.append(KeyAction(SPECIAL_KEY_VKS["ENTER"], active_mods))
+            nl_mods = tuple(dict.fromkeys([*active_mods, VK_SHIFT])) if newline_as_shift_enter else active_mods
+            actions.append(KeyAction(SPECIAL_KEY_VKS["ENTER"], nl_mods))
             i += 1
             continue
 
@@ -272,6 +284,7 @@ def parse_macro(
     *,
     no_special_keys: bool = False,
     case_mode: str = "as_is",
+    newline_as_shift_enter: bool = False,
 ) -> list[MacroAction]:
     """Parse macro text into a flat list of KeyAction / TextAction items."""
     if not text:
@@ -281,18 +294,21 @@ def parse_macro(
         transformed = apply_casing_to_text(text, case_mode)
         actions: list[MacroAction] = []
         i = 0
+        nl_mods = (VK_SHIFT,) if newline_as_shift_enter else ()
         while i < len(transformed):
             ch = transformed[i]
             if ch == "\r":
                 if i + 1 < len(transformed) and transformed[i + 1] == "\n":
                     i += 1
-                actions.append(KeyAction(SPECIAL_KEY_VKS["ENTER"]))
+                actions.append(KeyAction(SPECIAL_KEY_VKS["ENTER"], nl_mods))
             elif ch == "\n":
-                actions.append(KeyAction(SPECIAL_KEY_VKS["ENTER"]))
+                actions.append(KeyAction(SPECIAL_KEY_VKS["ENTER"], nl_mods))
             else:
                 actions.append(TextAction(ch))
             i += 1
         return actions
 
-    actions = _parse_segment(text, 0, len(text), ())
+    actions = _parse_segment(
+        text, 0, len(text), (), newline_as_shift_enter=newline_as_shift_enter
+    )
     return _apply_casing_to_actions(actions, case_mode)

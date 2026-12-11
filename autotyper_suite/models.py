@@ -30,9 +30,15 @@ class AutoTyperRecord:
     delay_ms: int = 20
     case_mode: str = "as_is"
     no_special_keys: bool = False
+    repeat_count: int = 1
+    newline_as_shift_enter: bool = False
 
     def info_summary(self) -> str:
         parts = [f"{self.delay_ms} Ms Per Character"]
+        if self.repeat_count == 0:
+            parts.append("Repeat: Infinite")
+        elif self.repeat_count > 1:
+            parts.append(f"Repeat: {self.repeat_count}x")
         if self.use_clipboard:
             parts.append("Clipboard")
         if self.case_mode != "as_is":
@@ -63,6 +69,8 @@ class AutoTyperRecord:
             delay_ms=max(0, int(data.get("delay_ms", 20))),
             case_mode=case_mode,
             no_special_keys=bool(data.get("no_special_keys", False)),
+            repeat_count=max(0, int(data.get("repeat_count", 1))),
+            newline_as_shift_enter=bool(data.get("newline_as_shift_enter", False)),
         )
 
     def to_dict(self) -> dict[str, Any]:

@@ -31,8 +31,8 @@ class AutoTyperDialog(tk.Toplevel):
         self._existing_id = record.id if record else None
         self._scale = scale
 
-        self.geometry(f"{scale_px(620, scale)}x{scale_px(540, scale)}")
-        self.minsize(scale_px(520, scale), scale_px(460, scale))
+        self.geometry(f"{scale_px(620, scale)}x{scale_px(610, scale)}")
+        self.minsize(scale_px(520, scale), scale_px(520, scale))
 
         pad = scale_px(12, scale)
         root = ttk.Frame(self, padding=pad)
@@ -91,10 +91,22 @@ class AutoTyperDialog(tk.Toplevel):
             side="left", padx=(8, 0)
         )
 
-        # Row 5: Casing radio group
-        ttk.Label(root, text="Caps Lock On :").grid(row=5, column=0, sticky="nw", pady=(4, 6))
+        # Row 5: Repeat Count
+        ttk.Label(root, text="Repeat Count:").grid(row=5, column=0, sticky="w", pady=(0, 6))
+        repeat_frame = ttk.Frame(root)
+        repeat_frame.grid(row=5, column=1, sticky="w", pady=(0, 6), padx=(8, 0))
+        self.repeat_var = tk.StringVar(value=str(record.repeat_count if record else 1))
+        ttk.Spinbox(repeat_frame, from_=0, to=1000000, textvariable=self.repeat_var, width=10).pack(
+            side="left"
+        )
+        ttk.Label(repeat_frame, text="Times (1 = once, 0 = Infinite until Esc/Hotkey)").pack(
+            side="left", padx=(8, 0)
+        )
+
+        # Row 6: Casing radio group
+        ttk.Label(root, text="Caps Lock On :").grid(row=6, column=0, sticky="nw", pady=(4, 6))
         case_frame = ttk.LabelFrame(root, text="Casing Transformation", padding=scale_px(8, scale))
-        case_frame.grid(row=5, column=1, sticky="ew", pady=(0, 6), padx=(8, 0))
+        case_frame.grid(row=6, column=1, sticky="ew", pady=(0, 6), padx=(8, 0))
         self.case_var = tk.StringVar(value=record.case_mode if record else "as_is")
         for idx, mode in enumerate(CASE_MODES):
             ttk.Radiobutton(
@@ -104,9 +116,9 @@ class AutoTyperDialog(tk.Toplevel):
                 variable=self.case_var,
             ).grid(row=idx // 2, column=idx % 2, sticky="w", padx=(0, 16), pady=2)
 
-        # Row 6: No special key processing + Special Keys reference
+        # Row 7: No special key processing + Special Keys reference + Shift+Enter newline option
         special_frame = ttk.Frame(root)
-        special_frame.grid(row=6, column=1, sticky="ew", pady=(0, 8), padx=(8, 0))
+        special_frame.grid(row=7, column=1, sticky="ew", pady=(0, 4), padx=(8, 0))
         self.no_special_var = tk.BooleanVar(value=record.no_special_keys if record else False)
         ttk.Checkbutton(
             special_frame,
@@ -119,9 +131,18 @@ class AutoTyperDialog(tk.Toplevel):
             command=lambda: SpecialKeysDialog(self, scale=self._scale),
         ).pack(side="right")
 
-        # Row 7: OK / Cancel
+        self.shift_nl_var = tk.BooleanVar(
+            value=record.newline_as_shift_enter if record else False
+        )
+        ttk.Checkbutton(
+            root,
+            text="Use Shift+Enter for New Lines (keep multi-line text in one chat message)",
+            variable=self.shift_nl_var,
+        ).grid(row=8, column=1, sticky="w", pady=(0, 8), padx=(8, 0))
+
+        # Row 9: OK / Cancel
         btn_frame = ttk.Frame(root)
-        btn_frame.grid(row=7, column=0, columnspan=2, sticky="e", pady=(6, 0))
+        btn_frame.grid(row=9, column=0, columnspan=2, sticky="e", pady=(6, 0))
         ttk.Button(btn_frame, text="OK", command=self._on_ok, width=10).pack(side="left", padx=(0, 8))
         ttk.Button(btn_frame, text="Cancel", command=self.destroy, width=10).pack(side="left")
 
@@ -138,6 +159,18 @@ class AutoTyperDialog(tk.Toplevel):
             )
             return
 
+        try:
+            repeat_count = int(self.repeat_var.get().strip())
+            if repeat_count < 0:
+                raise ValueError
+        except ValueError:
+            messagebox.showerror(
+                "Invalid Repeat Count",
+                "Repeat Count must be a non-negative integer (0 = infinite).",
+                parent=self,
+            )
+            return
+
         text_val = self.text_widget.get("1.0", "end-1c")
         kwargs = {
             "shortcut_key": self.shortcut_capture.get(),
@@ -147,6 +180,8 @@ class AutoTyperDialog(tk.Toplevel):
             "delay_ms": delay_ms,
             "case_mode": self.case_var.get(),
             "no_special_keys": self.no_special_var.get(),
+            "repeat_count": repeat_count,
+            "newline_as_shift_enter": self.shift_nl_var.get(),
         }
         if self._existing_id:
             kwargs["id"] = self._existing_id

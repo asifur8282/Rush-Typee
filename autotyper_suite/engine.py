@@ -90,6 +90,10 @@ class AutomationEngine:
         record: AutoTyperRecord,
         on_done: Callable[[str], None] | None = None,
     ) -> bool:
+        if self.active_kind == "auto_typer":
+            self.stop_all()
+            return False
+
         def worker() -> None:
             status = "Completed"
             try:
@@ -102,8 +106,18 @@ class AutomationEngine:
                     raw_text,
                     no_special_keys=record.no_special_keys,
                     case_mode=record.case_mode,
+                    newline_as_shift_enter=record.newline_as_shift_enter,
                 )
-                self._execute_actions(actions, record.delay_ms)
+                loops = record.repeat_count
+                loop_idx = 0
+                while not self._stop_event.is_set():
+                    if loops > 0 and loop_idx >= loops:
+                        break
+                    loop_idx += 1
+                    self._execute_actions(actions, record.delay_ms)
+                    if record.delay_ms > 0 and (loops == 0 or loop_idx < loops):
+                        if self._stop_event.wait(record.delay_ms / 1000.0):
+                            break
                 if self._stop_event.is_set():
                     status = "Stopped"
             finally:

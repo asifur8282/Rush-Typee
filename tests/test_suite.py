@@ -82,6 +82,11 @@ class TestMacroParser(unittest.TestCase):
         chars_lower = "".join(a.char for a in actions_lower if isinstance(a, TextAction))
         self.assertEqual(chars_lower, "helloworld")
 
+    def test_newline_as_shift_enter(self) -> None:
+        actions = parse_macro("Line1\nLine2~", newline_as_shift_enter=True)
+        self.assertEqual(actions[5], KeyAction(SPECIAL_KEY_VKS["ENTER"], (VK_SHIFT,)))
+        self.assertEqual(actions[-1], KeyAction(SPECIAL_KEY_VKS["ENTER"], ()))
+
 
 class TestModelsAndStorage(unittest.TestCase):
     def test_storage_round_trip(self) -> None:
@@ -135,11 +140,11 @@ class TestAutomationEngine(unittest.TestCase):
             get_clipboard_text=lambda: "clip!",
         )
         engine = AutomationEngine(backend=backend)
-        rec = AutoTyperRecord(use_clipboard=True, delay_ms=0, case_mode="upper")
+        rec = AutoTyperRecord(use_clipboard=True, delay_ms=0, case_mode="upper", repeat_count=3)
         self.assertTrue(engine.run_auto_typer(rec))
         self.assertTrue(engine.wait_until_idle(timeout=2.0))
         self.assertTrue(released.is_set())
-        self.assertEqual([e[2] for e in events], ["C", "L", "I", "P", "!"])
+        self.assertEqual([e[2] for e in events], ["C", "L", "I", "P", "!"] * 3)
 
     def test_auto_talker_queue_and_enter_framing(self) -> None:
         events: list[tuple] = []
