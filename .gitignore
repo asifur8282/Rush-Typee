@@ -1,0 +1,27 @@
+.agents*
+skills-lock.json
+tkinter-dpi-scaling-chat-export.pdf
+
+# Python caches & bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# PyInstaller / build artifacts
+build/
+dist/
+*.spec
+*.exe
+
+# IDE & OS files
+.vscode/
+*.log
+Thumbs.db
+.DS_Store
+
