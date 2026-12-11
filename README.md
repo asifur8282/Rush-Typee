@@ -9,7 +9,7 @@ It combines three utilities in a single tabbed interface with **System Tray** mi
 ## Download & Installation
 
 ### Option 1: Run the Prebuilt Executable (Windows)
-1. Download `RushTypee.exe` from the [releases](releases/v1.0.2/RushTypee.exe) folder (or the GitHub Releases page).
+1. Download `RushTypee.exe` from the [releases](releases/v1.0.5/RushTypee.exe) folder (or the GitHub Releases page).
 2. Double-click `RushTypee.exe` to launch—no Python installation required.
 
 ### Option 2: Run from Source
@@ -23,7 +23,7 @@ python main.py
 ### Option 3: Build Standalone `.exe` Yourself
 ```powershell
 pip install pillow pystray pyinstaller
-python -m PyInstaller --noconsole --onefile --manifest=app.manifest --name RushTypee main.py
+python -m PyInstaller --noconsole --onefile --manifest=app.manifest --icon=assets/logo.ico --add-data "assets;assets" --name RushTypee main.py
 ```
 > Embedding `app.manifest` alongside the startup `SetProcessDpiAwarenessContext(-4)` call ensures crisp, non-hazy text on 125%, 150%, and 200%+ Windows display scaling.
 
@@ -103,9 +103,10 @@ Repeatedly press—or continuously hold down—a single key or modifier+key comb
 
 ---
 
-### 4. Global Controls
-- **Hide to System Tray:** Minimizes Rush Typee to the Windows notification area (`RT` icon). Right-click the tray icon to **Show** or **Exit**.
+### 4. Global Controls & Auto-Update
+- **Hide to System Tray:** Minimizes Rush Typee to the Windows notification area. Right-click the tray icon to **Show** or **Exit**.
 - **Emergency Abort (`Esc`):** Pressing `Esc` at any time immediately halts active automation and releases all modifier keys (`Shift`, `Ctrl`, `Alt`, `Win`) so keys never get stuck.
+- **Auto-Update:** On startup (or anytime via **Check for Updates** in the bottom-right footer), Rush Typee checks GitHub Releases for a newer version. If an update is available, you can choose to download and apply it automatically—Rush Typee replaces its executable and relaunches into the new version.
 
 ---
 
