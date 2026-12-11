@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import ctypes
+import json
 from pathlib import Path
 import tempfile
 import threading
 import time
 import tkinter as tk
 import unittest
+from unittest.mock import patch
 
 from autotyper_suite.dpi import enable_dpi_awareness
 from autotyper_suite.engine import AutomationEngine, InputBackend
@@ -30,6 +32,8 @@ from autotyper_suite.models import (
 )
 from autotyper_suite.storage import SuiteStorage
 from autotyper_suite.ui.app import AutoTyperSuiteApp
+from autotyper_suite.updater import check_for_update, is_newer_version, parse_version
+from autotyper_suite.version import resource_path
 from autotyper_suite import win32_input
 
 
@@ -193,10 +197,55 @@ class TestUISmoke(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = tk.Tk()
             root.withdraw()
-            app = AutoTyperSuiteApp(root, storage=SuiteStorage(Path(tmp)))
+            app = AutoTyperSuiteApp(
+                root, storage=SuiteStorage(Path(tmp)), auto_check_updates=False
+            )
             root.update_idletasks()
             self.assertEqual(len(app.notebook.tabs()), 3)
             app.exit_app()
+
+
+class TestUpdaterAndAssets(unittest.TestCase):
+    def test_version_comparison_and_assets(self) -> None:
+        self.assertEqual(parse_version("v1.0.5"), (1, 0, 5))
+        self.assertTrue(is_newer_version("v1.0.6", "1.0.5"))
+        self.assertTrue(is_newer_version("v2.0.0", "1.9.9"))
+        self.assertFalse(is_newer_version("v1.0.5", "1.0.5"))
+        self.assertFalse(is_newer_version("v1.0.4", "1.0.5"))
+        self.assertTrue(resource_path("assets/logo.ico").exists())
+        self.assertTrue(resource_path("assets/logo.png").exists())
+
+    def test_check_for_update_mocked(self) -> None:
+        payload = json.dumps(
+            {
+                "tag_name": "v9.9.9",
+                "html_url": "https://github.com/asifur8282/Rush-Typee/releases/tag/v9.9.9",
+                "assets": [
+                    {
+                        "name": "RushTypee.exe",
+                        "browser_download_url": "https://example.com/RushTypee.exe",
+                    }
+                ],
+                "body": "New release",
+            }
+        ).encode("utf-8")
+
+        class FakeResp:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def read(self):
+                return payload
+
+        with patch("autotyper_suite.updater.urllib.request.urlopen", return_value=FakeResp()):
+            rel = check_for_update(current_version="1.0.5")
+            self.assertIsNotNone(rel)
+            assert rel is not None
+            self.assertEqual(rel.version, "9.9.9")
+            self.assertEqual(rel.exe_url, "https://example.com/RushTypee.exe")
 
 
 if __name__ == "__main__":

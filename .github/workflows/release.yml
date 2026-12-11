@@ -28,7 +28,7 @@ jobs:
 
       - name: Build RushTypee.exe
         run: |
-          python -m PyInstaller --noconsole --onefile --manifest=app.manifest --name RushTypee main.py
+          python -m PyInstaller --noconsole --onefile --manifest=app.manifest --icon=assets/logo.ico --add-data "assets;assets" --name RushTypee main.py
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2

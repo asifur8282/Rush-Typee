@@ -14,6 +14,7 @@ import pystray
 
 from ..dpi import scale_px
 from ..macro_parser import SPECIAL_KEYS_REFERENCE
+from ..version import APP_NAME, resource_path
 
 
 _MODIFIER_KEYSYMS = {
@@ -155,8 +156,33 @@ class SpecialKeysDialog(tk.Toplevel):
         ttk.Button(btn_bar, text="Close", command=self.destroy).pack(side="right")
 
 
+def apply_window_icon(window: tk.Wm) -> None:
+    """Apply the Rush Typee icon to a Tk root or Toplevel window."""
+    ico = resource_path("assets/logo.ico")
+    if ico.exists():
+        try:
+            window.iconbitmap(default=str(ico))
+            return
+        except Exception:
+            pass
+    png = resource_path("assets/logo.png")
+    if png.exists():
+        try:
+            photo = tk.PhotoImage(file=str(png))
+            window.iconphoto(True, photo)
+            setattr(window, "_icon_ref", photo)
+        except Exception:
+            pass
+
+
 def _create_tray_image() -> Image.Image:
-    """Create a crisp 64x64 keyboard-key icon for the Windows system tray."""
+    """Load the Rush Typee PNG logo or create a crisp fallback icon."""
+    png = resource_path("assets/logo.png")
+    if png.exists():
+        try:
+            return Image.open(png).convert("RGBA")
+        except Exception:
+            pass
     img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
     draw = ImageDraw.Draw(img)
     draw.rounded_rectangle([4, 4, 60, 60], radius=12, fill=(30, 64, 175, 255), outline=(147, 197, 253, 255), width=3)
