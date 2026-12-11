@@ -7,6 +7,7 @@ from ctypes import wintypes
 import queue
 import sys
 import threading
+import time
 from typing import Callable
 
 
@@ -308,7 +309,9 @@ def send_key_chord(modifiers: tuple[int, ...], *, vk: int | None = None, char: s
         send_vk(mod, down=True, up=False)
     try:
         if vk is not None:
-            send_vk(vk, down=True, up=True)
+            send_vk(vk, down=True, up=False)
+            time.sleep(0.012)
+            send_vk(vk, down=False, up=True)
         elif char is not None:
             if modifiers:
                 scan_res = user32.VkKeyScanW(char)
