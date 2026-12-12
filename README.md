@@ -15,6 +15,10 @@
 
 *A crisp, Per-Monitor DPI-aware Windows automation suite featuring Auto Typer macros, an Auto Talker message queue, and an Auto Keyboard repeater/holder with built-in GitHub auto-updates.*
 
+<br />
+
+<img src="Main%20Screen%20andExample.png" width="780" alt="Rush Typee Main Screen" />
+
 </div>
 
 ---
@@ -28,7 +32,7 @@ It combines three utilities in a single tabbed interface with **System Tray** mi
 ## Download & Installation
 
 ### Option 1: Run the Prebuilt Executable (Windows)
-1. Download `RushTypee.exe` from the [releases](releases/v1.0.5/RushTypee.exe) folder (or the GitHub Releases page).
+1. Download `RushTypee.exe` from the [releases](releases/v1.0.8/RushTypee.exe) folder (or the GitHub Releases page).
 2. Double-click `RushTypee.exe` to launch—no Python installation required.
 
 ### Option 2: Run from Source
@@ -76,7 +80,7 @@ Type saved text snippets, form entries, or multi-step keystroke macros anywhere 
 4. **Text:** Enter the text or macro script to type.
 5. **Use Clipboard Text instead of Above Text:** When checked, pressing the hotkey reads your current Windows clipboard text and types it instead of the static text box.
 6. **Time Delay For Every Character Typing (ms):** Delay between characters in milliseconds (default `20` ms; `0` = fastest/instantaneous).
-7. **Repeat Count:** Number of times to type the macro (`1` = once, `N` = `N` times, `0` = infinite until you press `Esc` or press the same shortcut key again).
+7. **Repeat Count & Gap (ms):** Number of times to type the macro (`1` = once, `N` = `N` times, `0` = infinite until you press `Esc` or press the same shortcut key again), plus **Gap (ms)** between repeats (default `50` ms) so chat apps can submit & clear cleanly.
 8. **Caps Lock On (Casing Transformation):**
    - `Type As it Is` (default)
    - `Type All Capital`
@@ -88,7 +92,12 @@ Type saved text snippets, form entries, or multi-step keystroke macros anywhere 
     First line of the message
     Second line of the message~
     ```
-11. Click **OK** to save, focus any target app, and press your assigned **Shortcut Key** (or select a row and click **Test Selected**). Press **`Esc`** at any time to abort immediately.
+11. **Pause Shortcut...:** Temporarily pause a selected shortcut for 30s, 1m, 5m, 15m, 30m, or a custom duration (with a live `[PAUSED MM:SS]` countdown and automatic resume).
+12. Click **OK** to save, focus any target app, and press your assigned **Shortcut Key** (or select a row and click **Test Selected**). Press **`Esc`** at any time to abort immediately.
+
+<p align="center">
+  <img src="Edit%20Auto%20Typer%20Screen.png" width="620" alt="Edit Auto Typer Record Dialog" />
+</p>
 
 ---
 
