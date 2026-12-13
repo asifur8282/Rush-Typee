@@ -3,7 +3,7 @@
 
 **Version:** 1.0  
 **Target Platform:** Windows 10 / Windows 11 / Windows Server  
-**Intended Use:** AI-Assisted Recreation (Antigravity IDE / Agentic Code Generation)
+**Intended Use:** Text Keyboard Automation
 
 ---
 
@@ -187,11 +187,3 @@ When **No Special Key Processing** is disabled in Auto Typer (and by default in 
 * **NFR-05 (Conflict Handling):** If a user attempts to register a global hotkey already claimed by Windows or another application, display a clear non-crashing warning dialog.
 
 ---
-
-## 6. Antigravity Implementation Prompt Blueprint
-
-When feeding this SRS into Antigravity to generate the codebase, use the following build sequence:
-1. **Core Input Engine (`KeyboardSimulator.cs` / `input_engine.py`):** Implement Win32 `SendInput` wrappers for Unicode characters, hardware scan codes, modifier chords, and global hotkey hooks (`RegisterHotKey` + low-level `WH_KEYBOARD_LL` hook for `Esc` abort).
-2. **Macro Tokenizer (`MacroParser.cs` / `macro_parser.py`):** Implement regex/state-machine parsing for `{KEY}` tokens, `+`/`^`/`%` prefixes, and casing transformations.
-3. **UI Views:** Build the three views (**Auto Typer**, **Auto Talker**, **Auto Keyboard**) plus the **Edit Record** modal and **System Tray** controller.
-4. **Persistence Layer:** Serialize macro lists and settings to JSON on every state change.
