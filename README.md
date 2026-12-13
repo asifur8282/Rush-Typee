@@ -7,6 +7,7 @@
 
 **High-DPI Desktop Keyboard Automation Suite for Windows**
 
+[![License: GPLv3](https://img.shields.io/badge/License-GPLv3-blue.svg?style=flat-square)](LICENSE)
 ![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011%20(x64)-0078D4?style=flat-square&logo=windows)
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white)
 ![Engine](https://img.shields.io/badge/Engine-Win32%20SendInput-16A34A?style=flat-square)
@@ -26,6 +27,8 @@
 **Rush Typee** is a lightweight, high-DPI-aware Windows desktop keyboard automation suite built with Python, Tkinter, and native Win32 APIs (`SendInput`, `RegisterHotKey`, `WH_KEYBOARD_LL`, and `PostMessageW`).
 
 It combines three utilities in a single tabbed interface with **System Tray** minimization, **Unicode** typing support, **Per-Monitor DPI V2** crisp rendering, and an instant **`Esc` Emergency Abort** that stops any active sequence and releases all held modifier keys.
+
+> See [CHANGELOG.md](CHANGELOG.md) for release history and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the developer/architecture guide.
 
 ---
 
