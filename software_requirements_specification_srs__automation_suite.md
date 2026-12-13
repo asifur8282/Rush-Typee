@@ -10,7 +10,7 @@
 ## 1. Introduction
 
 ### 1.1 Purpose
-This Software Requirements Specification (SRS) defines the functional, user interface, and technical requirements to recreate a lightweight Windows desktop keyboard automation suite modeled after **MurGee Auto Typer**, **MurGee Auto Talker**, and **MurGee Auto Keyboard**. This document is structured to serve as a complete blueprint for generating the application using an agentic coding environment like Antigravity.
+This Software Requirements Specification (SRS) defines the functional, user interface, and technical requirements to build **Rush Typee**, a lightweight Windows desktop keyboard automation suite combining **Auto Typer**, **Auto Talker**, and **Auto Keyboard**. This document is structured to serve as a complete blueprint for generating the application using an agentic coding environment like Antigravity.
 
 ### 1.2 Scope
 The suite consists of three distinct desktop utilities (which may be built as a unified multi-tabbed desktop application or three standalone executables sharing a core keystroke-simulation engine):
