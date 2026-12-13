@@ -79,6 +79,75 @@ class AutoTyperRecord:
         return asdict(self)
 
 
+REPLIE_MATCH_MODES = ("contains", "exact", "regex", "any")
+
+
+@dataclass
+class AutoReplierRule:
+    id: str = field(default_factory=_new_id)
+    keyword: str = ""
+    match_mode: str = "contains"
+    reply_text: str = ""
+    enter_after: bool = True
+    cooldown_sec: int = 30
+    enabled: bool = True
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> "AutoReplierRule":
+        mode = str(data.get("match_mode", "contains"))
+        if mode not in REPLIE_MATCH_MODES:
+            mode = "contains"
+        return cls(
+            id=str(data.get("id") or _new_id()),
+            keyword=str(data.get("keyword", "")),
+            match_mode=mode,
+            reply_text=str(data.get("reply_text", "")),
+            enter_after=bool(data.get("enter_after", True)),
+            cooldown_sec=max(0, int(data.get("cooldown_sec", 30))),
+            enabled=bool(data.get("enabled", True)),
+        )
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass
+class AutoReplierConfig:
+    rules: list[AutoReplierRule] = field(default_factory=list)
+    watch_region: list[int] | None = None
+    poll_interval_ms: int = 1500
+    delay_ms: int = 10
+    hotkey: str = ""
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> "AutoReplierConfig":
+        raw_rules = data.get("rules", [])
+        rules = [AutoReplierRule.from_dict(r) for r in raw_rules if isinstance(r, dict)]
+        region = data.get("watch_region")
+        valid_region: list[int] | None = None
+        if isinstance(region, list) and len(region) == 4:
+            try:
+                valid_region = [int(v) for v in region]
+            except (TypeError, ValueError):
+                valid_region = None
+        return cls(
+            rules=rules,
+            watch_region=valid_region,
+            poll_interval_ms=max(300, int(data.get("poll_interval_ms", 1500))),
+            delay_ms=max(0, int(data.get("delay_ms", 10))),
+            hotkey=str(data.get("hotkey", "")),
+        )
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "rules": [r.to_dict() for r in self.rules],
+            "watch_region": self.watch_region,
+            "poll_interval_ms": self.poll_interval_ms,
+            "delay_ms": self.delay_ms,
+            "hotkey": self.hotkey,
+        }
+
+
 @dataclass
 class AutoTalkerMessage:
     id: str = field(default_factory=_new_id)
@@ -99,6 +168,75 @@ class AutoTalkerMessage:
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
+
+
+REPLIE_MATCH_MODES = ("contains", "exact", "regex", "any")
+
+
+@dataclass
+class AutoReplierRule:
+    id: str = field(default_factory=_new_id)
+    keyword: str = ""
+    match_mode: str = "contains"
+    reply_text: str = ""
+    enter_after: bool = True
+    cooldown_sec: int = 30
+    enabled: bool = True
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> "AutoReplierRule":
+        mode = str(data.get("match_mode", "contains"))
+        if mode not in REPLIE_MATCH_MODES:
+            mode = "contains"
+        return cls(
+            id=str(data.get("id") or _new_id()),
+            keyword=str(data.get("keyword", "")),
+            match_mode=mode,
+            reply_text=str(data.get("reply_text", "")),
+            enter_after=bool(data.get("enter_after", True)),
+            cooldown_sec=max(0, int(data.get("cooldown_sec", 30))),
+            enabled=bool(data.get("enabled", True)),
+        )
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass
+class AutoReplierConfig:
+    rules: list[AutoReplierRule] = field(default_factory=list)
+    watch_region: list[int] | None = None
+    poll_interval_ms: int = 1500
+    delay_ms: int = 10
+    hotkey: str = ""
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> "AutoReplierConfig":
+        raw_rules = data.get("rules", [])
+        rules = [AutoReplierRule.from_dict(r) for r in raw_rules if isinstance(r, dict)]
+        region = data.get("watch_region")
+        valid_region: list[int] | None = None
+        if isinstance(region, list) and len(region) == 4:
+            try:
+                valid_region = [int(v) for v in region]
+            except (TypeError, ValueError):
+                valid_region = None
+        return cls(
+            rules=rules,
+            watch_region=valid_region,
+            poll_interval_ms=max(300, int(data.get("poll_interval_ms", 1500))),
+            delay_ms=max(0, int(data.get("delay_ms", 10))),
+            hotkey=str(data.get("hotkey", "")),
+        )
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "rules": [r.to_dict() for r in self.rules],
+            "watch_region": self.watch_region,
+            "poll_interval_ms": self.poll_interval_ms,
+            "delay_ms": self.delay_ms,
+            "hotkey": self.hotkey,
+        }
 
 
 @dataclass
@@ -167,3 +305,72 @@ class AutoKeyboardConfig:
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
+
+
+REPLIE_MATCH_MODES = ("contains", "exact", "regex", "any")
+
+
+@dataclass
+class AutoReplierRule:
+    id: str = field(default_factory=_new_id)
+    keyword: str = ""
+    match_mode: str = "contains"
+    reply_text: str = ""
+    enter_after: bool = True
+    cooldown_sec: int = 30
+    enabled: bool = True
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> "AutoReplierRule":
+        mode = str(data.get("match_mode", "contains"))
+        if mode not in REPLIE_MATCH_MODES:
+            mode = "contains"
+        return cls(
+            id=str(data.get("id") or _new_id()),
+            keyword=str(data.get("keyword", "")),
+            match_mode=mode,
+            reply_text=str(data.get("reply_text", "")),
+            enter_after=bool(data.get("enter_after", True)),
+            cooldown_sec=max(0, int(data.get("cooldown_sec", 30))),
+            enabled=bool(data.get("enabled", True)),
+        )
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass
+class AutoReplierConfig:
+    rules: list[AutoReplierRule] = field(default_factory=list)
+    watch_region: list[int] | None = None
+    poll_interval_ms: int = 1500
+    delay_ms: int = 10
+    hotkey: str = ""
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> "AutoReplierConfig":
+        raw_rules = data.get("rules", [])
+        rules = [AutoReplierRule.from_dict(r) for r in raw_rules if isinstance(r, dict)]
+        region = data.get("watch_region")
+        valid_region: list[int] | None = None
+        if isinstance(region, list) and len(region) == 4:
+            try:
+                valid_region = [int(v) for v in region]
+            except (TypeError, ValueError):
+                valid_region = None
+        return cls(
+            rules=rules,
+            watch_region=valid_region,
+            poll_interval_ms=max(300, int(data.get("poll_interval_ms", 1500))),
+            delay_ms=max(0, int(data.get("delay_ms", 10))),
+            hotkey=str(data.get("hotkey", "")),
+        )
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "rules": [r.to_dict() for r in self.rules],
+            "watch_region": self.watch_region,
+            "poll_interval_ms": self.poll_interval_ms,
+            "delay_ms": self.delay_ms,
+            "hotkey": self.hotkey,
+        }

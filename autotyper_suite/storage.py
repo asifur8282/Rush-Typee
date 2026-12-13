@@ -7,7 +7,12 @@ import os
 from pathlib import Path
 from typing import Any
 
-from .models import AutoKeyboardConfig, AutoTalkerConfig, AutoTyperRecord
+from .models import (
+    AutoKeyboardConfig,
+    AutoReplierConfig,
+    AutoTalkerConfig,
+    AutoTyperRecord,
+)
 
 
 def default_data_dir() -> Path:
@@ -26,6 +31,7 @@ class SuiteStorage:
         self.typer_path = self.base_dir / "auto_typer.json"
         self.talker_path = self.base_dir / "auto_talker.json"
         self.keyboard_path = self.base_dir / "auto_keyboard.json"
+        self.replier_path = self.base_dir / "auto_replier.json"
 
     def _read_json(self, path: Path, default: Any) -> Any:
         if not path.exists():
@@ -81,3 +87,12 @@ class SuiteStorage:
 
     def save_keyboard_config(self, config: AutoKeyboardConfig) -> None:
         self._write_json(self.keyboard_path, config.to_dict())
+
+    def load_replier_config(self) -> AutoReplierConfig:
+        data = self._read_json(self.replier_path, {})
+        if not isinstance(data, dict):
+            return AutoReplierConfig()
+        return AutoReplierConfig.from_dict(data)
+
+    def save_replier_config(self, config: AutoReplierConfig) -> None:
+        self._write_json(self.replier_path, config.to_dict())

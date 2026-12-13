@@ -438,6 +438,16 @@ def is_window_valid(hwnd: int | None) -> bool:
     return bool(user32.IsWindow(wintypes.HWND(hwnd)))
 
 
+def focus_window(hwnd: int | None) -> bool:
+    """Bring a target window to the foreground if valid."""
+    if not IS_WINDOWS or not hwnd or not is_window_valid(hwnd):
+        return False
+    target = wintypes.HWND(hwnd)
+    if user32.IsIconic(target):
+        user32.ShowWindow(target, 9)  # SW_RESTORE
+    return bool(user32.SetForegroundWindow(target))
+
+
 def get_window_at_point(x: int, y: int) -> int:
     if not IS_WINDOWS:
         return 0

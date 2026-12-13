@@ -9,7 +9,13 @@ import time
 from typing import Callable
 
 from .macro_parser import KeyAction, MacroAction, TextAction, parse_macro
-from .models import AutoKeyboardConfig, AutoTalkerConfig, AutoTyperRecord
+from .models import (
+    AutoKeyboardConfig,
+    AutoReplierConfig,
+    AutoTalkerConfig,
+    AutoTyperRecord,
+)
+from . import ocr_watcher
 from . import win32_input
 
 
@@ -271,3 +277,108 @@ class AutomationEngine:
                     on_finished()
 
         return self._start_worker("auto_keyboard", worker)
+
+    # ---- Module 4: Auto Replier ----
+    def toggle_auto_replier(
+        self,
+        config: AutoReplierConfig,
+        *,
+        target_hwnd: int | None = None,
+        capture_fn: Callable[[list[int]], object] | None = None,
+        ocr_fn: Callable[[object], str] | None = None,
+        focus_fn: Callable[[int | None], bool] | None = None,
+        on_status: Callable[[str], None] | None = None,
+        on_log: Callable[[str], None] | None = None,
+        on_finished: Callable[[], None] | None = None,
+    ) -> bool:
+        if self.active_kind == "auto_replier":
+            self.stop_all()
+            return False
+        if not config.watch_region or len(config.watch_region) != 4:
+            if on_status:
+                on_status("Set a Watch Region first")
+            return False
+        if not any(r.enabled for r in config.rules):
+            if on_status:
+                on_status("Add or enable at least one rule")
+            return False
+
+        cap = capture_fn or ocr_watcher.capture_region
+        recog = ocr_fn or ocr_watcher.recognize_image_text
+        foc = focus_fn or win32_input.focus_window
+        region = list(config.watch_region)
+
+        def worker() -> None:
+            try:
+                if on_status:
+                    on_status("Watching (capturing baseline)...")
+                prev_text = recog(cap(region))
+                recent_lines = [ln.strip() for ln in prev_text.splitlines() if ln.strip()][-40:]
+                last_triggered: dict[str, float] = {}
+                recent_replies: list[str] = []
+                poll_sec = max(0.3, config.poll_interval_ms / 1000.0)
+
+                if on_status:
+                    on_status("Watching for incoming messages...")
+
+                while not self._stop_event.wait(poll_sec):
+                    curr_text = recog(cap(region))
+                    new_lines = ocr_watcher.extract_new_lines(
+                        prev_text, curr_text, recent_lines=recent_lines
+                    )
+                    prev_text = curr_text
+                    for ln in curr_text.splitlines():
+                        s = ln.strip()
+                        if s and s not in recent_lines:
+                            recent_lines.append(s)
+                    recent_lines = recent_lines[-60:]
+                    if not new_lines:
+                        continue
+
+                    now = time.monotonic()
+                    matched = ocr_watcher.match_rule(
+                        new_lines,
+                        config.rules,
+                        recent_replies=recent_replies,
+                        last_triggered=last_triggered,
+                        now=now,
+                    )
+                    if not matched:
+                        continue
+
+                    rule, matched_line = matched
+                    last_triggered[rule.id] = now
+                    if target_hwnd:
+                        foc(target_hwnd)
+                        if self._stop_event.wait(0.08):
+                            break
+
+                    actions = parse_macro(rule.reply_text, no_special_keys=False, case_mode="as_is")
+                    self._execute_actions(actions, config.delay_ms)
+                    if rule.enter_after and not self._stop_event.is_set():
+                        self.backend.send_key_chord((), vk=win32_input.VK_RETURN)
+
+                    sent_clean = rule.reply_text.replace("~", "").replace("{ENTER}", "").strip()
+                    if sent_clean:
+                        recent_replies.append(sent_clean)
+                        recent_replies = recent_replies[-10:]
+                    if on_log:
+                        on_log(f"Matched '{matched_line[:36]}' -> Replied ({rule.keyword or '*'})")
+                    if on_status:
+                        on_status(f"Replied to '{rule.keyword or '*'}' — Watching...")
+                    # Wait for chat send/scroll animation to settle before refreshing baseline
+                    if not self._stop_event.wait(0.6):
+                        prev_text = recog(cap(region))
+                        for ln in prev_text.splitlines():
+                            s = ln.strip()
+                            if s and s not in recent_lines:
+                                recent_lines.append(s)
+                        recent_lines = recent_lines[-60:]
+            finally:
+                self._finish_worker()
+                if on_status:
+                    on_status("Stopped" if self._stop_event.is_set() else "Idle")
+                if on_finished:
+                    on_finished()
+
+        return self._start_worker("auto_replier", worker)

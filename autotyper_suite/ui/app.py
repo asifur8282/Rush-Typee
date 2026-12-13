@@ -13,6 +13,7 @@ from ..updater import ReleaseInfo, check_for_update, download_and_apply_update
 from ..version import APP_NAME, APP_VERSION
 from ..win32_input import HotkeyManager
 from .auto_keyboard_tab import AutoKeyboardTab
+from .auto_replier_tab import AutoReplierTab
 from .auto_talker_tab import AutoTalkerTab
 from .auto_typer_tab import AutoTyperTab
 from .widgets import TrayController, apply_window_icon
@@ -100,10 +101,19 @@ class AutoTyperSuiteApp:
             on_exit=self.exit_app,
             scale=self.scale,
         )
+        self.replier_tab = AutoReplierTab(
+            self.notebook,
+            storage=self.storage,
+            engine=self.engine,
+            hotkeys=self.hotkeys,
+            on_hide_tray=self.hide_to_tray,
+            scale=self.scale,
+        )
 
         self.notebook.add(self.typer_tab, text="  Auto Typer  ")
         self.notebook.add(self.talker_tab, text="  Auto Talker  ")
         self.notebook.add(self.keyboard_tab, text="  Auto Keyboard  ")
+        self.notebook.add(self.replier_tab, text="  Auto Replier  ")
 
         footer = ttk.Frame(container)
         footer.pack(fill="x", pady=(scale_px(6, self.scale), 0))

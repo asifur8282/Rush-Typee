@@ -26,10 +26,13 @@ from autotyper_suite.macro_parser import (
 )
 from autotyper_suite.models import (
     AutoKeyboardConfig,
+    AutoReplierConfig,
+    AutoReplierRule,
     AutoTalkerConfig,
     AutoTalkerMessage,
     AutoTyperRecord,
 )
+from autotyper_suite.ocr_watcher import extract_new_lines, match_rule
 from autotyper_suite.storage import SuiteStorage
 from autotyper_suite.ui.app import AutoTyperSuiteApp
 from autotyper_suite.updater import check_for_update, is_newer_version, parse_version
@@ -203,7 +206,7 @@ class TestUISmoke(unittest.TestCase):
                 root, storage=SuiteStorage(Path(tmp)), auto_check_updates=False
             )
             root.update_idletasks()
-            self.assertEqual(len(app.notebook.tabs()), 3)
+            self.assertEqual(len(app.notebook.tabs()), 4)
             app.exit_app()
 
     def test_pause_and_resume_shortcut(self) -> None:
@@ -268,6 +271,65 @@ class TestUpdaterAndAssets(unittest.TestCase):
             assert rel is not None
             self.assertEqual(rel.version, "9.9.9")
             self.assertEqual(rel.exe_url, "https://example.com/RushTypee.exe")
+
+
+class TestAutoReplier(unittest.TestCase):
+    def test_extract_new_lines_and_rule_matching(self) -> None:
+        prev = "Alice: hi\nBob: how are you"
+        curr = "Bob: how are you\nAlice: what is the price?"
+        new_lines = extract_new_lines(prev, curr)
+        self.assertEqual(new_lines, ["Alice: what is the price?"])
+
+        r1 = AutoReplierRule(id="r1", keyword="price", match_mode="contains", reply_text="It is $20", cooldown_sec=30)
+        matched = match_rule(new_lines, [r1], last_reply_text="", last_triggered={}, now=100.0)
+        self.assertIsNotNone(matched)
+        assert matched is not None
+        self.assertEqual(matched[0].id, "r1")
+
+        # Cooldown prevents immediate re-trigger
+        self.assertIsNone(match_rule(new_lines, [r1], last_reply_text="", last_triggered={"r1": 90.0}, now=100.0))
+        # Ignores own reply text even with minor OCR typo + timestamp
+        self.assertIsNone(match_rule(["It is $2O 15:38"], [r1], last_reply_text="It is $20", last_triggered={}, now=200.0))
+        # Ignores old line with minor OCR jitter or timestamp change
+        self.assertEqual(extract_new_lines("Hello 15:32", "HeIlo 15:33"), [])
+
+    def test_replier_storage_and_engine_loop(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            storage = SuiteStorage(Path(tmp))
+            cfg = AutoReplierConfig(
+                rules=[AutoReplierRule(keyword="ping", reply_text="pong", enter_after=True, cooldown_sec=10)],
+                watch_region=[0, 0, 200, 100],
+                poll_interval_ms=300,
+                delay_ms=0,
+            )
+            storage.save_replier_config(cfg)
+            loaded = storage.load_replier_config()
+            self.assertEqual(loaded.watch_region, [0, 0, 200, 100])
+            self.assertEqual(loaded.rules[0].keyword, "ping")
+
+            events: list[tuple] = []
+            backend = InputBackend(
+                send_key_chord=lambda mods, vk=None, char=None: events.append((mods, vk, char)),
+                send_vk_to_hwnd=lambda *a, **kw: None,
+                release_all_modifiers=lambda: None,
+                get_clipboard_text=lambda: "",
+            )
+            engine = AutomationEngine(backend=backend)
+            snapshots = iter(["old msg", "old msg\nUser: ping!", "old msg\nUser: ping!"])
+            self.assertTrue(
+                engine.toggle_auto_replier(
+                    loaded,
+                    capture_fn=lambda _reg: None,
+                    ocr_fn=lambda _img: next(snapshots, "old msg\nUser: ping!"),
+                    focus_fn=lambda _h: True,
+                )
+            )
+            time.sleep(0.55)
+            engine.stop_all()
+            self.assertTrue(engine.wait_until_idle(timeout=2.0))
+            chars = [e[2] for e in events if e[2] is not None]
+            self.assertEqual("".join(chars), "pong")
+            self.assertEqual(events[-1][1], win32_input.VK_RETURN)
 
 
 if __name__ == "__main__":
